@@ -1,0 +1,401 @@
+@import './xero.css';
+@import '@fontsource/manrope/400.css';
+@import '@fontsource/manrope/300.css';
+@import '@fontsource/manrope/500.css';
+@import '@fontsource/manrope/600.css';
+@import '@fontsource/manrope/700.css';
+@import '@fontsource/jetbrains-mono/400.css';
+@import '@fontsource/jetbrains-mono/500.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-primary: #030104;
+  --bg-secondary: #080307;
+  --bg-tertiary: #0f050d;
+  --glass-fill: rgba(255, 255, 255, 0.025);
+  --glass-fill-warm: rgba(244, 63, 94, 0.025);
+  --accent: #F43F5E;
+  --accent-soft: #FB7185;
+  --accent-pale: #FECDD3;
+  --accent-crimson: #E11D48;
+  --accent-purple: #9F1239;
+  --text-primary: #F8FAFC;
+  --text-secondary: #94A3B8;
+  --text-muted: rgba(248, 250, 252, 0.40);
+  --border-subtle: rgba(255, 255, 255, 0.07);
+  --border-strong: rgba(244, 63, 94, 0.20);
+  --danger: #F43F5E;
+  --success: #34D399;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: auto;
+}
+
+/* Lenis smooth scrolling integration */
+html.lenis, html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}
+
+body {
+  font-family: 'Manrope', sans-serif;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  overflow-x: hidden;
+  margin: 0;
+  padding: 0;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* =====================================================
+   GLASS CARDS
+   ===================================================== */
+
+.glass-card-tier1 {
+  background: rgba(14, 5, 12, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  position: relative;
+}
+
+.glass-card-tier2 {
+  background: rgba(10, 4, 9, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  position: relative;
+}
+
+.glass-card-tier3 {
+  background: rgba(7, 2, 6, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  position: relative;
+}
+
+/* Top-lit border effect */
+.glass-border::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.35) 0%,
+    rgba(244, 63, 94, 0.15) 40%,
+    rgba(255, 255, 255, 0.0) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: destination-out;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+/* =====================================================
+   GRADIENT TEXT
+   ===================================================== */
+
+.gradient-text {
+  background: linear-gradient(135deg, #ffffff 0%, #fb7185 35%, #f43f5e 70%, #fda4af 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* =====================================================
+   BUTTONS
+   ===================================================== */
+
+.btn-primary {
+  background: linear-gradient(135deg, #f43f5e 0%, #e11d48 50%, #9f1239 100%);
+  color: #fff;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 4px 20px rgba(244, 63, 94, 0.45);
+}
+
+.btn-primary:hover {
+  background: linear-gradient(135deg, #fb7185 0%, #f43f5e 50%, #be123c 100%);
+  box-shadow: 0 6px 30px rgba(244, 63, 94, 0.65);
+  transform: translateY(-1px);
+}
+
+.btn-primary:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 12px rgba(244, 63, 94, 0.35);
+}
+
+/* =====================================================
+   ANIMATIONS
+   ===================================================== */
+
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes float-sm {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes breathe {
+  0%, 100% { transform: translate(-50%, -50%) scale(1.00); }
+  50% { transform: translate(-50%, -50%) scale(1.02); }
+}
+
+@keyframes silk-breathe {
+  0%, 100% { transform: scale(1.0); }
+  50% { transform: scale(1.035); }
+}
+
+@keyframes twinkle {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}
+
+@keyframes drift-up {
+  0% { transform: translateY(100vh) scale(0.8); opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 0.8; }
+  100% { transform: translateY(-100px) scale(1.1); opacity: 0; }
+}
+
+@keyframes dot-travel {
+  0% { left: -1%; opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { left: 101%; opacity: 0; }
+}
+
+@keyframes typing-dot {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+  30% { transform: translateY(-4px); opacity: 1; }
+}
+
+@keyframes spin-slow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.animate-float { animation: float 8s ease-in-out infinite; }
+.animate-float-slow { animation: float 12s ease-in-out infinite; }
+.animate-float-fast { animation: float 6s ease-in-out infinite; }
+.animate-breathe { animation: breathe 14s ease-in-out infinite; }
+.animate-twinkle { animation: twinkle 4s ease-in-out infinite; }
+.animate-drift { animation: drift-up 80s linear infinite; }
+.animate-spin-slow { animation: spin-slow 2s linear infinite; }
+
+@keyframes comet {
+  0% {
+    transform: translateX(0) translateY(0) rotate(-35deg) scale(0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+    transform: translateX(-40px) translateY(25px) rotate(-35deg) scale(1);
+  }
+  70% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translateX(-420px) translateY(260px) rotate(-35deg) scale(0.4);
+    opacity: 0;
+  }
+}
+
+@keyframes radar-ping {
+  0% {
+    transform: translate(-50%, -50%) scale(0.88);
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 0.25;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1.35);
+    opacity: 0;
+  }
+}
+
+@keyframes border-shimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.animate-comet {
+  animation: comet 8s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+}
+
+.animate-comet-delayed {
+  animation: comet 11s cubic-bezier(0.2, 0.8, 0.2, 1) 4.5s infinite;
+}
+
+.animate-radar {
+  animation: radar-ping 7s cubic-bezier(0.1, 0.7, 0.3, 1) infinite;
+}
+
+.animate-border-shimmer {
+  background-size: 200% 200%;
+  animation: border-shimmer 4s ease infinite;
+}
+
+/* =====================================================
+   CUSTOM SCROLLBAR
+   ===================================================== */
+
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(244, 63, 94, 0.35);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(244, 63, 94, 0.6);
+}
+
+/* =====================================================
+   MARKDOWN STYLES
+   ===================================================== */
+
+/* =====================================================
+   PROSE (MARKDOWN IN CHAT) - Luxury Clean Dark
+   ===================================================== */
+
+.prose-dark {
+  color: #e2e8f0;
+  line-height: 1.72;
+  font-size: 0.875rem;
+}
+
+.prose-dark h1, .prose-dark h2, .prose-dark h3, .prose-dark h4 {
+  color: #ffffff;
+  margin-top: 1.25em;
+  margin-bottom: 0.5em;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.prose-dark h1 { font-size: 1.18rem; }
+.prose-dark h2 { font-size: 1.05rem; }
+.prose-dark h3 { font-size: 0.95rem; }
+
+.prose-dark p {
+  margin-bottom: 0.85em;
+  color: #cbd5e1;
+}
+
+.prose-dark strong {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.prose-dark code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.84em;
+  background: rgba(255, 255, 255, 0.07);
+  color: #fda4af;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  padding: 0.15em 0.45em;
+  border-radius: 6px;
+  font-weight: 500;
+}
+
+.prose-dark pre {
+  background: rgba(10, 4, 10, 0.90);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 12px;
+  padding: 1.1em 1.25em;
+  overflow-x: auto;
+  margin: 1em 0;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+}
+
+.prose-dark pre code {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #f1f5f9;
+}
+
+.prose-dark ul, .prose-dark ol {
+  padding-left: 1.35em;
+  margin-bottom: 0.85em;
+}
+
+.prose-dark li {
+  margin-bottom: 0.35em;
+  color: #cbd5e1;
+}
+
+.prose-dark blockquote {
+  border-left: 3px solid #f43f5e;
+  padding-left: 1em;
+  color: #94a3b8;
+  margin: 0.85em 0;
+  font-style: italic;
+}
+
+.prose-dark a {
+  color: #fb7185;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color 0.15s ease;
+}
+
+.prose-dark a:hover {
+  color: #f43f5e;
+}
+
+/* =====================================================
+   REDUCED MOTION
+   ===================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

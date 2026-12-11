@@ -1,0 +1,36 @@
+# Environment
+.env
+.env.local
+.env.*.local
+*.env
+
+# Dependencies
+node_modules/
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+
+# Build artifacts
+dist/
+build/
+*.egg-info/
+.pytest_cache/
+
+# Data and Persistence
+data/chroma/*
+!data/chroma/.gitkeep
+data/temp/*
+!data/temp/.gitkeep
+repomind.db
+repomind.db-journal
+repomind.db-wal
+repomind.db-shm
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
