@@ -179,7 +179,7 @@ Single container: the API serves the built SPA and runs as a non-root user.
 docker build -t repomind . && docker run -p 8000:8000 --env-file backend/.env -v repomind-data:/app/data repomind
 ```
 
-**Deploy on Render.** The repo has a [render.yaml](render.yaml) Blueprint: one Docker web service with a 1 GB disk at `/app/data` for SQLite and ChromaDB. In Render, choose *New → Blueprint*, pick this repo, and fill in `GEMINI_API_KEY` (and optionally `GITHUB_TOKEN`) when asked. Without a disk (free plan), indexed repos and chats are lost on every restart.
+**Deploy on Render.** The repo has a [render.yaml](render.yaml) Blueprint: one Docker web service on the free plan. In Render, choose *New → Blueprint*, pick this repo, and fill in `GEMINI_API_KEY` (and optionally `GITHUB_TOKEN`) when asked. The free plan has no disk, so indexed repos and chats are lost on every restart and the app sleeps after 15 idle minutes; switch to `plan: starter` with a disk at `/app/data` (commented in render.yaml) to keep data.
 </details>
 
 ### Environment variables

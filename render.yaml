@@ -1,16 +1,15 @@
-# Render Blueprint: one Docker web service (API + built SPA) with a persistent disk
-# for SQLite and ChromaDB. Secrets are entered in the Render dashboard, never here.
+# Render Blueprint: one Docker web service (API + built SPA) on the free plan.
+# shortcut: free plan has no persistent disk, so SQLite + ChromaDB in /app/data are
+# wiped on every restart/redeploy. For real use switch to `plan: starter` and add:
+#   disk: {name: repomind-data, mountPath: /app/data, sizeGB: 1}
+# Secrets are entered in the Render dashboard, never here.
 services:
   - type: web
     name: repomind
     runtime: docker
-    plan: starter
+    plan: free
     healthCheckPath: /api/health
     autoDeploy: true
-    disk:
-      name: repomind-data
-      mountPath: /app/data
-      sizeGB: 1
     envVars:
       - key: GEMINI_API_KEY
         sync: false
