@@ -28,8 +28,6 @@ class Settings(BaseSettings):
     # Temp storage
     TEMP_REPOSITORY_DIRECTORY: str = "../data/temp"
 
-    # GitHub (optional PAT increases API rate limit from 60 to 5000 req/hr)
-    GITHUB_TOKEN: str = ""
 
     # CORS (comma-separated origins allowed)
     FRONTEND_ORIGIN: str = "http://localhost:5173"

@@ -22,9 +22,7 @@ from app.services.github_service import (
     InvalidRepositoryURL,
     GitHubRateLimited,
     RepositoryNotFound,
-    RepositoryTooLarge,
-    fetch_metadata,
-    fetch_head_commit,
+    fetch_repo_head,
     validate_github_url,
 )
 from app.workers import indexing_worker
@@ -76,38 +74,20 @@ def _repo_to_detail(repo: Repository) -> RepositoryDetailResponse:
 
 
 def analyze(db: Session, github_url: str) -> AnalyzeResponse:
-    """Validate, fetch metadata, create or reuse repo row, enqueue worker."""
+    """Validate, look up the default branch, create or reuse repo row, enqueue worker."""
     # Validate URL
     try:
         owner, name = validate_github_url(github_url)
     except InvalidRepositoryURL as e:
         raise HTTPException(status_code=422, detail={"code": "INVALID_URL", "message": str(e)})
 
-    # Fetch GitHub metadata
+    # Default branch + head commit straight from git (no api.github.com rate limit)
     try:
-        meta = fetch_metadata(owner, name)
+        default_branch, commit_sha = fetch_repo_head(owner, name)
     except RepositoryNotFound as e:
         raise HTTPException(status_code=404, detail={"code": "REPO_NOT_FOUND", "message": str(e)})
     except GitHubRateLimited as e:
         raise HTTPException(status_code=429, detail={"code": "RATE_LIMITED", "message": str(e)})
-    except RepositoryTooLarge as e:
-        raise HTTPException(status_code=422, detail={"code": "REPO_TOO_LARGE", "message": str(e)})
-
-    # Check not private (GitHub API still returns 200 for public repos)
-    if meta.get("private", False):
-        raise HTTPException(
-            status_code=422,
-            detail={"code": "INVALID_URL", "message": "Private repositories are not supported"},
-        )
-
-    description = meta.get("description") or ""
-    default_branch = meta.get("default_branch", "main")
-
-    # Fetch head commit SHA
-    try:
-        commit_sha = fetch_head_commit(owner, name, default_branch)
-    except Exception:
-        commit_sha = None
 
     # Normalize URL
     normalized_url = f"https://github.com/{owner}/{name}"
@@ -129,7 +109,7 @@ def analyze(db: Session, github_url: str) -> AnalyzeResponse:
             existing.total_chunks = 0
             existing.embedded_chunks = 0
             existing.commit_sha = commit_sha
-            existing.description = description
+            existing.default_branch = default_branch
             db.commit()
             db.refresh(existing)
             indexing_worker.enqueue(existing.id)
@@ -154,7 +134,6 @@ def analyze(db: Session, github_url: str) -> AnalyzeResponse:
         github_url=normalized_url,
         owner=owner,
         name=name,
-        description=description,
         default_branch=default_branch,
         commit_sha=commit_sha,
         status="pending",

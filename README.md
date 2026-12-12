@@ -74,7 +74,7 @@ Tested end to end on real repositories:
 
 **Indexing** runs in a background thread pool, and the UI polls the stage. There are seven stages:
 
-1. **Validate.** Only `https://github.com/<owner>/<repo>` is accepted. Metadata comes from the GitHub API, and private repos are refused.
+1. **Validate.** Only `https://github.com/<owner>/<repo>` is accepted. The default branch and head commit are read from git's own ref listing on github.com (no GitHub API, so no 60/hour limit), and private repos are refused.
 2. **Fetch.** The branch tarball is downloaded under a byte cap and a wall-clock limit, and every redirect hop is checked against a GitHub host allow-list.
 3. **Extract.** Only regular files are written. Links, devices and `..` paths are dropped, and there are limits on uncompressed size and number of entries.
 4. **Filter.** Source and config files are kept; `node_modules`, `dist`, lock files, `.env*`, keys and binaries are skipped. Secret-looking strings (AWS, GitHub, Google, OpenAI and Slack tokens, private keys) become `[REDACTED_SECRET]`.
@@ -206,7 +206,7 @@ Single container: the API serves the built SPA and runs as a non-root user.
 docker build -t repomind . && docker run -p 8000:8000 --env-file backend/.env -v repomind-data:/app/data repomind
 ```
 
-**Deploy on Render.** The repo has a [render.yaml](render.yaml) Blueprint: one Docker web service on the free plan. In Render, choose *New → Blueprint*, pick this repo, and fill in `GEMINI_API_KEY` (and optionally `GITHUB_TOKEN`) when asked. The free plan has no disk, so indexed repos and chats are lost on every restart and the app sleeps after 15 idle minutes; switch to `plan: starter` with a disk at `/app/data` (commented in render.yaml) to keep data.
+**Deploy on Render.** The repo has a [render.yaml](render.yaml) Blueprint: one Docker web service on the free plan. In Render, choose *New → Blueprint*, pick this repo, and fill in `GEMINI_API_KEY` when asked. The free plan has no disk, so indexed repos and chats are lost on every restart and the app sleeps after 15 idle minutes; switch to `plan: starter` with a disk at `/app/data` (commented in render.yaml) to keep data.
 </details>
 
 ### Environment variables
@@ -216,7 +216,6 @@ docker build -t repomind . && docker run -p 8000:8000 --env-file backend/.env -v
 | `GEMINI_API_KEY` | *(empty)* | Chat, investigate, summaries, embeddings. Sent as the `x-goog-api-key` header |
 | `GEMINI_MODEL` | `gemini-flash-lite-latest` | Generation model; falls back to `gemini-2.5-flash` and then `gemini-flash-latest` |
 | `GEMINI_EMBEDDING_MODEL` / `EMBEDDING_DIMENSIONS` | `models/gemini-embedding-001` / `768` | Vectors |
-| `GITHUB_TOKEN` | *(empty)* | Optional. Raises the GitHub API limit from 60 to 5000 requests/hour |
 | `DATABASE_URL` | `sqlite:///./repomind.db` | A relative path resolves against `backend/`, not the current directory |
 | `CHROMA_PERSIST_DIRECTORY`, `TEMP_REPOSITORY_DIRECTORY` | `../data/chroma`, `../data/temp` | Storage |
 | `FRONTEND_ORIGIN` | `http://localhost:5173` | CORS allow-list, comma-separated (`*` is ignored) |

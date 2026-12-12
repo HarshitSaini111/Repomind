@@ -73,71 +73,72 @@ class TestValidateGitHubURL:
         assert name == "repo"
 
 
-# --- Metadata Tests ---
+# --- Default branch lookup (git smart-HTTP, not the REST API) ---
 
-class TestFetchMetadata:
-    def test_success(self, mocker):
-        mock_response = mocker.MagicMock()
-        mock_response.status_code = 200
-        mock_response.json.return_value = {
-            "owner": {"login": "testowner"},
-            "name": "testrepo",
-            "description": "A test repo",
-            "default_branch": "main",
-            "private": False,
-        }
+SHA = "b9f22124e0ccd394806572194a04e957cae047a9"
+REFS = (
+    b"001e# service=git-upload-pack\n0000"
+    b"0159" + SHA.encode() + b" HEAD\x00multi_ack thin-pack symref=HEAD:refs/heads/develop agent=git/github\n"
+    b"003f" + SHA.encode() + b" refs/heads/develop\n0000"
+)
 
-        mock_client = mocker.MagicMock()
-        mock_client.__enter__ = mocker.MagicMock(return_value=mock_client)
-        mock_client.__exit__ = mocker.MagicMock(return_value=False)
-        mock_client.get.return_value = mock_response
-        mocker.patch("httpx.Client", return_value=mock_client)
 
-        from app.services.github_service import fetch_metadata
-        result = fetch_metadata("testowner", "testrepo")
-        assert result["name"] == "testrepo"
+def _patch_client(monkeypatch, handler):
+    import httpx
+    from app.services import github_service
 
-    def test_404_raises_not_found(self, mocker):
-        mock_response = mocker.MagicMock()
-        mock_response.status_code = 404
+    real = httpx.Client
+    seen = []
 
-        mock_client = mocker.MagicMock()
-        mock_client.__enter__ = mocker.MagicMock(return_value=mock_client)
-        mock_client.__exit__ = mocker.MagicMock(return_value=False)
-        mock_client.get.return_value = mock_response
-        mocker.patch("httpx.Client", return_value=mock_client)
+    def factory(*a, **kw):
+        def wrapped(request):
+            seen.append(request)
+            return handler(request)
+        kw["transport"] = httpx.MockTransport(wrapped)
+        return real(*a, **kw)
 
-        from app.services.github_service import fetch_metadata, RepositoryNotFound
+    monkeypatch.setattr(github_service.httpx, "Client", factory)
+    return seen
+
+
+class TestFetchRepoHead:
+    def test_reads_default_branch_and_sha(self, monkeypatch):
+        import httpx
+        from app.services.github_service import fetch_repo_head
+
+        seen = _patch_client(monkeypatch, lambda r: httpx.Response(200, content=REFS))
+        assert fetch_repo_head("owner", "repo") == ("develop", SHA)
+        assert str(seen[0].url) == "https://github.com/owner/repo.git/info/refs?service=git-upload-pack"
+        assert all(r.url.host != "api.github.com" for r in seen)
+
+    @pytest.mark.parametrize("status", [401, 404])
+    def test_missing_or_private_is_not_found(self, monkeypatch, status):
+        import httpx
+        from app.services.github_service import RepositoryNotFound, fetch_repo_head
+
+        _patch_client(monkeypatch, lambda r: httpx.Response(status))
         with pytest.raises(RepositoryNotFound):
-            fetch_metadata("owner", "nonexistent")
+            fetch_repo_head("owner", "repo")
 
-    def test_429_raises_rate_limited(self, mocker):
-        mock_response = mocker.MagicMock()
-        mock_response.status_code = 429
+    @pytest.mark.parametrize("status", [403, 429])
+    def test_throttled_is_rate_limited(self, monkeypatch, status):
+        import httpx
+        from app.services.github_service import GitHubRateLimited, fetch_repo_head
 
-        mock_client = mocker.MagicMock()
-        mock_client.__enter__ = mocker.MagicMock(return_value=mock_client)
-        mock_client.__exit__ = mocker.MagicMock(return_value=False)
-        mock_client.get.return_value = mock_response
-        mocker.patch("httpx.Client", return_value=mock_client)
-
-        from app.services.github_service import fetch_metadata, GitHubRateLimited
+        _patch_client(monkeypatch, lambda r: httpx.Response(status))
         with pytest.raises(GitHubRateLimited):
-            fetch_metadata("owner", "repo")
+            fetch_repo_head("owner", "repo")
 
-    def test_403_raises_rate_limited(self, mocker):
-        mock_response = mocker.MagicMock()
-        mock_response.status_code = 403
+    def test_empty_repo_is_not_found(self):
+        from app.services.github_service import RepositoryNotFound, parse_head_refs
 
-        mock_client = mocker.MagicMock()
-        mock_client.__enter__ = mocker.MagicMock(return_value=mock_client)
-        mock_client.__exit__ = mocker.MagicMock(return_value=False)
-        mock_client.get.return_value = mock_response
-        mocker.patch("httpx.Client", return_value=mock_client)
+        with pytest.raises(RepositoryNotFound):
+            parse_head_refs(b"001e# service=git-upload-pack\n00000000")
 
-        from app.services.github_service import fetch_metadata, GitHubRateLimited
-        with pytest.raises(GitHubRateLimited):
-            fetch_metadata("owner", "repo")
+    def test_missing_symref_defaults_to_main(self):
+        from app.services.github_service import parse_head_refs
+
+        assert parse_head_refs(SHA.encode() + b" HEAD\x00multi_ack\n") == ("main", SHA)
 
 
 # --- Archive Safety Tests ---

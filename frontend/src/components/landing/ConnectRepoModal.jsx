@@ -61,7 +61,8 @@ export default function ConnectRepoModal({ isOpen, onClose }) {
       if (err.status === 404) {
         msg = 'Repository not found on GitHub. Make sure it is public and the URL is correct.'
       } else if (err.status === 429) {
-        msg = 'GitHub rate limit exceeded. Please wait a minute and try again.'
+        // Could be RepoMind's own limiter or GitHub throttling; the server says which.
+        msg = err.message || 'Too many requests. Please wait a minute and try again.'
       } else if (err.status === 422) {
         msg = 'Invalid GitHub repository specification.'
       } else if (err.status === 0) {

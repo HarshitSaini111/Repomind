@@ -11,7 +11,6 @@ os.environ.update({
     "CHROMA_PERSIST_DIRECTORY": f"{_TMP}/chroma",
     "TEMP_REPOSITORY_DIRECTORY": f"{_TMP}/temp",
     "GEMINI_API_KEY": "",
-    "GITHUB_TOKEN": "",
     "FRONTEND_ORIGIN": "http://localhost:5173",
 })
 

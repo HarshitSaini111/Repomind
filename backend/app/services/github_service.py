@@ -61,56 +61,47 @@ def validate_github_url(url: str) -> Tuple[str, str]:
     return match.group(1), match.group(2)
 
 
-def _github_headers() -> dict:
-    headers = {"Accept": "application/vnd.github.v3+json", "User-Agent": "RepoMind/1.0"}
-    if settings.GITHUB_TOKEN:
-        headers["Authorization"] = f"Bearer {settings.GITHUB_TOKEN}"
-    return headers
+_HEAD_RE = re.compile(rb"([0-9a-f]{40}) HEAD\x00([^\n]*)")
+_SYMREF_RE = re.compile(rb"symref=HEAD:refs/heads/(\S+)")
 
 
-def fetch_metadata(owner: str, name: str) -> dict:
-    """Fetch repository metadata from GitHub API."""
-    url = f"https://api.github.com/repos/{quote(owner, safe='')}/{quote(name, safe='')}"
-    headers = _github_headers()
+def parse_head_refs(payload: bytes) -> Tuple[str, str]:
+    """Read (default_branch, head_sha) from a git smart-HTTP ref advertisement."""
+    m = _HEAD_RE.search(payload)
+    if not m:
+        raise RepositoryNotFound("Repository is empty or has no default branch")
+    sym = _SYMREF_RE.search(m.group(2))
+    return (sym.group(1).decode() if sym else "main"), m.group(1).decode()
+
+
+def fetch_repo_head(owner: str, name: str) -> Tuple[str, str]:
+    """Return (default_branch, head_commit_sha) for a public repo.
+
+    Uses git's own smart-HTTP ref listing on github.com instead of api.github.com,
+    so it does not count against the 60 req/hour anonymous REST API limit.
+    Private and missing repos both answer 401, which we report as not found.
+    """
+    url = f"https://github.com/{quote(owner, safe='')}/{quote(name, safe='')}.git/info/refs?service=git-upload-pack"
     try:
-        with httpx.Client(timeout=15.0) as client:
-            response = client.get(url, headers=headers)
+        with httpx.Client(timeout=15.0, event_hooks={"request": [_only_github_hosts]}) as client:
+            with client.stream("GET", url, headers={"User-Agent": "git/2.40 RepoMind/1.0"}) as response:
+                status = response.status_code
+                payload = b""
+                if status == 200:
+                    for chunk in response.iter_bytes():
+                        payload += chunk
+                        if len(payload) >= 16384:  # HEAD is always in the first pkt-line
+                            break
     except httpx.RequestError as e:
         raise RepositoryNotFound(f"Could not reach GitHub to fetch {owner}/{name}") from e
 
-    if response.status_code == 404:
-        raise RepositoryNotFound(f"Repository {owner}/{name} not found")
-    if response.status_code in (403, 429):
-        raise GitHubRateLimited("GitHub API rate limit exceeded. Please try again shortly.")
-    if response.status_code != 200:
-        raise RepositoryNotFound(f"GitHub API error: {response.status_code}")
-
-    data = response.json()
-    return data
-
-
-def fetch_head_commit(owner: str, name: str, branch: str) -> str:
-    """Get the latest commit SHA for a branch."""
-    url = (
-        f"https://api.github.com/repos/{quote(owner, safe='')}/{quote(name, safe='')}"
-        f"/commits/{quote(branch, safe='')}"
-    )
-    headers = _github_headers()
-    try:
-        with httpx.Client(timeout=15.0) as client:
-            response = client.get(url, headers=headers)
-    except httpx.RequestError as e:
-        raise RepositoryNotFound(f"Could not reach GitHub to fetch {owner}/{name}") from e
-
-    if response.status_code == 404:
-        raise RepositoryNotFound(f"Branch {branch} not found for {owner}/{name}")
-    if response.status_code in (403, 429):
-        raise GitHubRateLimited("GitHub API rate limit exceeded while fetching latest commit.")
-    if response.status_code != 200:
-        raise RepositoryNotFound(f"GitHub API error: {response.status_code}")
-
-    data = response.json()
-    return data["sha"]
+    if status in (401, 404):
+        raise RepositoryNotFound(f"Repository {owner}/{name} not found (it must be public)")
+    if status in (403, 429):
+        raise GitHubRateLimited("GitHub is throttling requests right now. Please try again shortly.")
+    if status != 200:
+        raise RepositoryNotFound(f"GitHub error: {status}")
+    return parse_head_refs(payload)
 
 
 def download_archive(owner: str, name: str, branch: str, dest_dir: str) -> str:
