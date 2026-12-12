@@ -302,6 +302,12 @@ docs/               animated hero + how-it-works SVGs, screenshots
 - **One machine.** SQLite, embedded Chroma, an in-process thread pool and in-memory rate limits. Scaling out would need Postgres, a Chroma server or pgvector, a task queue and Redis.
 - **Repositories are shared** between all users of a deployment; only conversations are private. Public repos only.
 
+## Author
+
+Built by **Harshit Saini** · [GitHub @HarshitSaini111](https://github.com/HarshitSaini111)
+
+If RepoMind helped you understand a codebase, a ⭐ on the repo is appreciated.
+
 ## License
 
 MIT © 2026 Harshit Saini
