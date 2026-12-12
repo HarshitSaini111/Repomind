@@ -14,6 +14,8 @@
 ask questions. Answers come from Gemini, but citations are checked by the server against the index before you see them.
 No sign-up: open it and start asking.**
 
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/HarshitSaini111/Repomind)
+
 [What it does](#what-it-does) · [How it works](#how-it-works) · [Architecture](#architecture) · [Screenshots](#screenshots) · [Quickstart](#quickstart) · [Security](#security) · [API](#api) · [Limits](#honest-limits)
 
 <img src="docs/screenshots/chat-citations.jpg" alt="RepoMind chat: an answer about itsdangerous with a citation to signer.py lines 182-213 highlighted in the source panel" width="100%" />
