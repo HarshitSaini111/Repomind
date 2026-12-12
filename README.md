@@ -14,6 +14,8 @@
 ask questions. Answers come from Gemini, but citations are checked by the server against the index before you see them.
 No sign-up: open it and start asking.**
 
+**[Live demo → repomind-o0i2.onrender.com](https://repomind-o0i2.onrender.com)** · free plan: first load can take ~1 min while it wakes up
+
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/HarshitSaini111/Repomind)
 
 [What it does](#what-it-does) · [How it works](#how-it-works) · [Architecture](#architecture) · [Screenshots](#screenshots) · [Quickstart](#quickstart) · [Security](#security) · [API](#api) · [Limits](#honest-limits)
