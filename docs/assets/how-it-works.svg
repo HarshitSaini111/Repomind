@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" role="img" aria-label="How RepoMind works. Indexing: a GitHub URL is validated, fetched, extracted, filtered, chunked, embedded and indexed into SQLite FTS5 and ChromaDB. Asking: the question goes through hybrid retrieval with BM25 and vectors fused by reciprocal rank fusion, Gemini writes an answer, a verifier checks every citation, and you get an answer with file and line sources.">
+<defs>
+<style>
+.box{fill:#100912;stroke:#FF4D9D;stroke-opacity:.35;stroke-width:1.2}
+.store{fill:#170A15;stroke:#FFC0D9;stroke-opacity:.45;stroke-width:1.2}
+.t{font:700 15px Manrope,-apple-system,Segoe UI,Helvetica,Arial,sans-serif;fill:#F4E9EF}
+.s{font:12px Manrope,-apple-system,Segoe UI,Helvetica,Arial,sans-serif;fill:#F4E9EF;fill-opacity:.6}
+.h{font:700 13px JetBrains Mono,SFMono-Regular,Menlo,monospace;fill:#FF78B7;letter-spacing:.1em}
+.n{font:700 11px JetBrains Mono,SFMono-Regular,Menlo,monospace;fill:#FF4D9D}
+.track{stroke:#FF4D9D;stroke-opacity:.25;stroke-width:2;fill:none}
+.dash{stroke:#FFC0D9;stroke-opacity:.35;stroke-width:1.3;fill:none;stroke-dasharray:4 5;animation:d 1s linear infinite}
+@keyframes d{to{stroke-dashoffset:-18}}
+</style>
+<radialGradient id="dot"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".35" stop-color="#FF78B7"/><stop offset="1" stop-color="#FF4D9D" stop-opacity="0"/></radialGradient>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFC0D9" fill-opacity=".6"/></marker>
+</defs>
+<rect width="1200" height="600" rx="20" fill="#070509"/>
+<rect x=".5" y=".5" width="1199" height="599" rx="20" fill="none" stroke="#FF4D9D" stroke-opacity=".2"/>
+
+<text x="40" y="48" class="h">① INDEX · ONCE PER REPO · BACKGROUND WORKER</text>
+<rect class="box" x="40" y="72" width="170" height="84" rx="14"/>
+<text class="t" x="56" y="106">GitHub URL</text><text class="s" x="56" y="128">github.com/owner/repo</text>
+<path class="track" d="M210 114.0H1190"/>
+<rect class="box" x="240.0" y="72" width="124" height="84" rx="14"><animate attributeName="stroke-opacity" values=".35;.35;1;.35;.35" keyTimes="0;0.074;0.094;0.164;1" dur="6.0s" repeatCount="indefinite"/><animate attributeName="fill" values="#100912;#100912;#2A0F22;#100912;#100912" keyTimes="0;0.074;0.094;0.164;1" dur="6.0s" repeatCount="indefinite"/></rect>
+<text class="n" x="254.0" y="96">01</text>
+<text class="t" x="254.0" y="118">Validate</text>
+<text class="s" x="254.0" y="134" font-size="11.5">strict URL,</text><text class="s" x="254.0" y="149" font-size="11.5">no SSRF</text>
+<rect class="box" x="372.5" y="72" width="124" height="84" rx="14"><animate attributeName="stroke-opacity" values=".35;.35;1;.35;.35" keyTimes="0;0.209;0.229;0.299;1" dur="6.0s" repeatCount="indefinite"/><animate attributeName="fill" values="#100912;#100912;#2A0F22;#100912;#100912" keyTimes="0;0.209;0.229;0.299;1" dur="6.0s" repeatCount="indefinite"/></rect>
+<text class="n" x="386.5" y="96">02</text>
+<text class="t" x="386.5" y="118">Fetch</text>
+<text class="s" x="386.5" y="134" font-size="11.5">tarball,</text><text class="s" x="386.5" y="149" font-size="11.5">size + time cap</text>
+<rect class="box" x="505.0" y="72" width="124" height="84" rx="14"><animate attributeName="stroke-opacity" values=".35;.35;1;.35;.35" keyTimes="0;0.344;0.364;0.434;1" dur="6.0s" repeatCount="indefinite"/><animate attributeName="fill" values="#100912;#100912;#2A0F22;#100912;#100912" keyTimes="0;0.344;0.364;0.434;1" dur="6.0s" repeatCount="indefinite"/></rect>
+<text class="n" x="519.0" y="96">03</text>
+<text class="t" x="519.0" y="118">Extract</text>
+<text class="s" x="519.0" y="134" font-size="11.5">no symlinks,</text><text class="s" x="519.0" y="149" font-size="11.5">tar-bomb safe</text>
+<rect class="box" x="637.5" y="72" width="124" height="84" rx="14"><animate attributeName="stroke-opacity" values=".35;.35;1;.35;.35" keyTimes="0;0.479;0.499;0.569;1" dur="6.0s" repeatCount="indefinite"/><animate attributeName="fill" values="#100912;#100912;#2A0F22;#100912;#100912" keyTimes="0;0.479;0.499;0.569;1" dur="6.0s" repeatCount="indefinite"/></rect>
+<text class="n" x="651.5" y="96">04</text>
+<text class="t" x="651.5" y="118">Filter</text>
+<text class="s" x="651.5" y="134" font-size="11.5">code only,</text><text class="s" x="651.5" y="149" font-size="11.5">secrets redacted</text>
+<rect class="box" x="770.0" y="72" width="124" height="84" rx="14"><animate attributeName="stroke-opacity" values=".35;.35;1;.35;.35" keyTimes="0;0.615;0.635;0.705;1" dur="6.0s" repeatCount="indefinite"/><animate attributeName="fill" values="#100912;#100912;#2A0F22;#100912;#100912" keyTimes="0;0.615;0.635;0.705;1" dur="6.0s" repeatCount="indefinite"/></rect>
+<text class="n" x="784.0" y="96">05</text>
+<text class="t" x="784.0" y="118">Chunk</text>
+<text class="s" x="784.0" y="134" font-size="11.5">120-line chunks,</text><text class="s" x="784.0" y="149" font-size="11.5">exact line nos.</text>
+<rect class="box" x="902.5" y="72" width="124" height="84" rx="14"><animate attributeName="stroke-opacity" values=".35;.35;1;.35;.35" keyTimes="0;0.750;0.770;0.840;1" dur="6.0s" repeatCount="indefinite"/><animate attributeName="fill" values="#100912;#100912;#2A0F22;#100912;#100912" keyTimes="0;0.750;0.770;0.840;1" dur="6.0s" repeatCount="indefinite"/></rect>
+<text class="n" x="916.5" y="96">06</text>
+<text class="t" x="916.5" y="118">Embed</text>
+<text class="s" x="916.5" y="134" font-size="11.5">Gemini vectors,</text><text class="s" x="916.5" y="149" font-size="11.5">768 dims</text>
+<rect class="box" x="1035.0" y="72" width="124" height="84" rx="14"><animate attributeName="stroke-opacity" values=".35;.35;1;.35;.35" keyTimes="0;0.885;0.905;0.975;1" dur="6.0s" repeatCount="indefinite"/><animate attributeName="fill" values="#100912;#100912;#2A0F22;#100912;#100912" keyTimes="0;0.885;0.905;0.975;1" dur="6.0s" repeatCount="indefinite"/></rect>
+<text class="n" x="1049.0" y="96">07</text>
+<text class="t" x="1049.0" y="118">Index</text>
+<text class="s" x="1049.0" y="134" font-size="11.5">SQLite FTS5</text><text class="s" x="1049.0" y="149" font-size="11.5">+ ChromaDB</text>
+<circle r="9" fill="url(#dot)"><animateMotion path="M210 114.0H1190" dur="6.0s" repeatCount="indefinite"/></circle>
+<rect class="store" x="240" y="212" width="250" height="70" rx="14"/>
+<text class="t" x="258" y="242">SQLite (WAL)</text><text class="s" x="258" y="264">files · chunks · FTS5 · chats</text>
+<rect class="store" x="510" y="212" width="250" height="70" rx="14"/>
+<text class="t" x="528" y="242">ChromaDB</text><text class="s" x="528" y="264">cosine HNSW vectors</text>
+<path class="dash" d="M1097 156 C1097 202 820 232 760 247.0" marker-end="url(#ar)"/>
+<text class="s" x="790" y="252">one disk · no extra servers</text>
+<circle r="7" fill="url(#dot)" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.9;0.91;0.99;1" dur="6.0s" repeatCount="indefinite"/><animateMotion path="M1097 156 C1097 202 820 232 760 247.0" keyPoints="0;0;1;1" keyTimes="0;0.9;0.99;1" calcMode="linear" dur="6.0s" repeatCount="indefinite"/></circle>
+<text x="40" y="340" class="h">② ASK · EVERY QUESTION</text>
+<path class="track" d="M190 422.0H1190"/>
+<path class="dash" d="M365 282 V360" marker-end="url(#ar)"/>
+<path class="dash" d="M635 282 C635 322 470 322 470 360" marker-end="url(#ar)"/>
+<rect class="box" x="40" y="362" width="150" height="120" rx="14"></rect>
+<text class="t" x="56" y="394">Question</text>
+<text class="s" x="56" y="418">rate-limited,</text><text class="s" x="56" y="436">4000 chars max</text>
+<rect class="box" x="220" y="362" width="320" height="120" rx="14"><animate attributeName="stroke-opacity" values=".35;.35;1;.35;.35" keyTimes="0;0.170;0.190;0.280;1" dur="5.0s" repeatCount="indefinite"/><animate attributeName="fill" values="#100912;#100912;#2A0F22;#100912;#100912" keyTimes="0;0.170;0.190;0.280;1" dur="5.0s" repeatCount="indefinite"/></rect>
+<text class="t" x="236" y="394">Hybrid retrieval</text>
+<rect x="236" y="408" width="190" height="22" rx="6" fill="#FF4D9D" fill-opacity=".08" stroke="#FF4D9D" stroke-opacity=".3"/>
+<text x="246" y="423" font-family="JetBrains Mono,SFMono-Regular,Menlo,monospace" font-size="11" fill="#FFC0D9">BM25 · FTS5  top 8</text>
+<rect x="236" y="436" width="190" height="22" rx="6" fill="#FF4D9D" fill-opacity=".08" stroke="#FF4D9D" stroke-opacity=".3"/>
+<text x="246" y="451" font-family="JetBrains Mono,SFMono-Regular,Menlo,monospace" font-size="11" fill="#FFC0D9">Vectors · Chroma  top 8</text>
+<path d="M430 419 C448 419 448 434 460 434 M430 447 C448 447 448 434 460 434" stroke="#FF78B7" stroke-opacity=".6" fill="none"/>
+<text x="466" y="430" font-family="JetBrains Mono,SFMono-Regular,Menlo,monospace" font-size="11" fill="#FF78B7">RRF</text><text x="466" y="446" font-family="JetBrains Mono,SFMono-Regular,Menlo,monospace" font-size="11" fill="#FF78B7">top 10</text>
+<rect class="box" x="570" y="362" width="200" height="120" rx="14"><animate attributeName="stroke-opacity" values=".35;.35;1;.35;.35" keyTimes="0;0.460;0.480;0.570;1" dur="5.0s" repeatCount="indefinite"/><animate attributeName="fill" values="#100912;#100912;#2A0F22;#100912;#100912" keyTimes="0;0.460;0.480;0.570;1" dur="5.0s" repeatCount="indefinite"/></rect>
+<text class="t" x="586" y="394">Gemini</text>
+<text class="s" x="586" y="418">code sent as untrusted</text><text class="s" x="586" y="436">data, JSON out</text>
+<rect class="box" x="800" y="362" width="180" height="120" rx="14"><animate attributeName="stroke-opacity" values=".35;.35;1;.35;.35" keyTimes="0;0.680;0.700;0.790;1" dur="5.0s" repeatCount="indefinite"/><animate attributeName="fill" values="#100912;#100912;#2A0F22;#100912;#100912" keyTimes="0;0.680;0.700;0.790;1" dur="5.0s" repeatCount="indefinite"/></rect>
+<text class="t" x="816" y="394">Citation verifier</text>
+<text class="s" x="816" y="418">unknown ids dropped,</text><text class="s" x="816" y="436">lines clamped</text>
+<rect class="box" x="1010" y="362" width="150" height="120" rx="14"><animate attributeName="stroke-opacity" values=".35;.35;1;.35;.35" keyTimes="0;0.875;0.895;0.985;1" dur="5.0s" repeatCount="indefinite"/><animate attributeName="fill" values="#100912;#100912;#2A0F22;#100912;#100912" keyTimes="0;0.875;0.895;0.985;1" dur="5.0s" repeatCount="indefinite"/></rect>
+<text class="t" x="1026" y="394">Answer</text>
+<g><rect x="1024" y="412" width="122" height="24" rx="7" fill="#FF4D9D" fill-opacity=".12" stroke="#FF4D9D" stroke-opacity=".55"><animate attributeName="fill-opacity" values=".06;.28;.06" dur="1.6s" repeatCount="indefinite"/></rect><text x="1034" y="428" font-family="JetBrains Mono,SFMono-Regular,Menlo,monospace" font-size="11" fill="#FFFFFF">timed.py <tspan fill="#FF78B7">L138</tspan></text></g>
+<text x="1026" y="458" font-family="JetBrains Mono,SFMono-Regular,Menlo,monospace" font-size="11" fill="#34D399">✓ verified</text>
+<circle r="9" fill="url(#dot)"><animateMotion path="M190 422.0H1190" dur="5.0s" repeatCount="indefinite"/></circle>
+<text x="40" y="540" class="s" font-size="13">No API key, quota gone or Gemini down? The answer says so and shows the matching code instead of inventing one.</text>
+<text x="40" y="564" class="s" font-size="13">Explorer, API routes, dependencies and docs read the same index. Repository code is only parsed, never executed.</text>
+</svg>

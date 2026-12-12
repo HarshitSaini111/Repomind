@@ -1,30 +1,42 @@
 <div align="center">
 
-<img src="docs/assets/banner.svg" alt="RepoMind: talk to any public GitHub repository; every answer cites the exact file and lines" width="100%" />
+<img src="docs/assets/hero.svg" alt="RepoMind: ask a question about a GitHub repository and get an answer that cites the exact file and lines" width="100%" />
+
+<br/><br/>
+
+<a href="https://repomind-o0i2.onrender.com"><img src="https://img.shields.io/badge/▶_Try_it_live-repomind--o0i2.onrender.com-FF4D9D?style=for-the-badge&labelColor=070509" alt="Try RepoMind live" /></a>
 
 <br/>
 
-![Python](https://img.shields.io/badge/Python-3.11%2B-070509?style=for-the-badge&logo=python&logoColor=FF78B7)
-![FastAPI](https://img.shields.io/badge/FastAPI-backend-070509?style=for-the-badge&logo=fastapi&logoColor=FF78B7)
-![Gemini](https://img.shields.io/badge/Gemini-LLM_%2B_embeddings-070509?style=for-the-badge&logo=googlegemini&logoColor=FF78B7)
-![React](https://img.shields.io/badge/React_18-Vite-070509?style=for-the-badge&logo=react&logoColor=FF78B7)
-![Tests](https://img.shields.io/badge/tests-149_passing-070509?style=for-the-badge&logo=pytest&logoColor=34D399)
+![Python](https://img.shields.io/badge/Python-3.11%2B-070509?style=flat-square&logo=python&logoColor=FF78B7)
+![FastAPI](https://img.shields.io/badge/FastAPI-070509?style=flat-square&logo=fastapi&logoColor=FF78B7)
+![React](https://img.shields.io/badge/React_18-070509?style=flat-square&logo=react&logoColor=FF78B7)
+![Gemini](https://img.shields.io/badge/Gemini-070509?style=flat-square&logo=googlegemini&logoColor=FF78B7)
+![SQLite](https://img.shields.io/badge/SQLite_FTS5-070509?style=flat-square&logo=sqlite&logoColor=FF78B7)
+![Tests](https://img.shields.io/badge/tests-149_passing-070509?style=flat-square&logo=pytest&logoColor=34D399)
+![License](https://img.shields.io/badge/license-MIT-070509?style=flat-square)
 
-**Paste a public GitHub URL. RepoMind downloads the repo, indexes every source file with exact line numbers, and lets you
-ask questions. Answers come from Gemini, but citations are checked by the server against the index before you see them.
-No sign-up: open it and start asking.**
+### Paste a GitHub URL → ask anything → get answers with clickable `file:line` sources.
 
-**[Live demo → repomind-o0i2.onrender.com](https://repomind-o0i2.onrender.com)** · free plan: first load can take ~1 min while it wakes up
-
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/HarshitSaini111/Repomind)
+RepoMind reads a public repository, indexes every file with its real line numbers, and answers questions with Gemini.<br/>
+Before you see an answer, the server checks that every citation points at code that really exists. **No sign-up.**
 
 [What it does](#what-it-does) · [How it works](#how-it-works) · [Architecture](#architecture) · [Screenshots](#screenshots) · [Quickstart](#quickstart) · [Security](#security) · [API](#api) · [Limits](#honest-limits)
 
-<img src="docs/screenshots/chat-citations.jpg" alt="RepoMind chat: an answer about itsdangerous with a citation to signer.py lines 182-213 highlighted in the source panel" width="100%" />
-
 </div>
 
----
+<br/>
+
+<table>
+<tr>
+<td width="33%" valign="top"><h3>🔎 Grounded answers</h3>Hybrid search (BM25 + vectors) finds the right code; every answer links to the exact lines, and fake citations are dropped by the server.</td>
+<td width="33%" valign="top"><h3>🧭 Seven workspaces</h3>Chat, Overview, Code Explorer, Investigate, API routes, Dependencies and a Docs generator, all from one index.</td>
+<td width="33%" valign="top"><h3>🛡️ Safe by design</h3>GitHub-only downloads, tar-bomb limits, no path traversal, rate limits, and repo code is never executed.</td>
+</tr>
+</table>
+
+<p align="center"><img src="docs/screenshots/chat-citations.jpg" alt="RepoMind chat: an answer about itsdangerous with a citation to signer.py lines 182-213 highlighted in the source panel" width="100%" /></p>
+
 
 ## What it does
 
@@ -47,7 +59,18 @@ Tested end to end on real repositories:
 
 ## How it works
 
-<p align="center"><img src="docs/assets/architecture.svg" alt="Indexing pipeline: validate, fetch, extract, filter, chunk, embed, index into SQLite FTS5 and ChromaDB. Asking: question, hybrid retrieval with reciprocal rank fusion, Gemini, citation verifier, answer." width="100%" /></p>
+<p align="center"><img src="docs/assets/how-it-works.svg" alt="Indexing: GitHub URL, validate, fetch, extract, filter, chunk, embed, index into SQLite FTS5 and ChromaDB. Asking: question, hybrid retrieval with BM25 and vectors fused by RRF, Gemini, citation verifier, answer with verified file:line sources." width="100%" /></p>
+
+| | Step | What happens |
+|:-:|---|---|
+| **1** | **Paste a URL** | `https://github.com/owner/repo` is checked against a strict pattern; private repos and non-GitHub hosts are refused. |
+| **2** | **Indexing (seconds)** | The repo is downloaded once, filtered to source files, cut into 120-line chunks with real line numbers, embedded, and stored in SQLite FTS5 + ChromaDB. |
+| **3** | **Ask** | The best 10 chunks (keyword + meaning) go to Gemini as untrusted data. Its citations are checked against the index, then shown as clickable chips. |
+
+<details>
+<summary><b>The 7 indexing stages and the answer pipeline, in detail</b></summary>
+
+<br/>
 
 **Indexing** runs in a background thread pool, and the UI polls the stage. There are seven stages:
 
@@ -66,6 +89,8 @@ Tested end to end on real repositories:
 - **Model output.** Gemini returns JSON: `answer`, `citations: [{id, start_line, end_line}]`, `insufficient_context`.
 - **Citation check.** Unknown chunk IDs are dropped. A narrowed line range is kept only if it falls inside the chunk's real range, and the snippet is cut from the stored source.
 - **No model available.** If there is no key, the quota is used up or Gemini is down, the answer says so and lists the retrieved sections as search results. It doesn't invent an answer.
+
+</details>
 
 ## Architecture
 
@@ -265,7 +290,7 @@ backend/app/
   prompts/          repository_assistant.txt
 backend/tests/      pytest suite (isolated via conftest.py)
 frontend/src/       React 18 + Vite + Tailwind + Framer Motion; pages/ (Home, Indexing, Chat workspace)
-docs/               architecture + banner SVGs, screenshots
+docs/               animated hero + how-it-works SVGs, screenshots
 ```
 
 ## Honest limits
