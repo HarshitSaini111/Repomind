@@ -105,14 +105,14 @@ export default function Footer({ onOpenModal }) {
             <ul className="space-y-1.5 text-xs text-text-secondary">
               <li className="flex items-center gap-1.5">
                 <ShieldCheck size={12} className="text-emerald-400 shrink-0" />
-                <span>Zero-Trace Sandboxing</span>
+                <span>Repo code never executed</span>
               </li>
               <li className="flex items-center gap-1.5">
                 <Cpu size={12} className="text-accent shrink-0" />
                 <span>FastAPI + ChromaDB Core</span>
               </li>
               <li className="text-[11px] text-text-muted pt-0.5">
-                Public GitHub repos · Real-time AST indexing
+                Public GitHub repos · Live 7-stage indexing
               </li>
             </ul>
           </div>

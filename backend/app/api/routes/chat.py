@@ -1,13 +1,34 @@
 from __future__ import annotations
 
 from typing import Optional, List
-from fastapi import APIRouter, Depends, HTTPException
+import uuid
+
+from fastapi import APIRouter, Depends, Header, HTTPException
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.models.conversation import Conversation, Message
 from app.schemas.chat import ChatRequest, ChatResponse, RenameConversationRequest
 from app.services import chat_service
+
+
+def get_client_id(x_client_id: Optional[str] = Header(None)) -> Optional[str]:
+    """The browser's random id. No header = the shared bucket (API clients, curl)."""
+    if x_client_id is None:
+        return None
+    try:
+        return str(uuid.UUID(x_client_id))
+    except ValueError:
+        raise HTTPException(status_code=422, detail={"code": "VALIDATION_ERROR", "message": "X-Client-Id must be a UUID"})
+
+
+def _owned_conversation(db: Session, conversation_id: str, client_id: Optional[str]) -> Conversation:
+    """A visitor only sees conversations started from their own browser.
+    Someone else's conversation is reported as 404 so its existence is not revealed."""
+    conv = db.query(Conversation).filter(Conversation.id == conversation_id).first()
+    if not conv or conv.client_id != client_id:
+        raise HTTPException(status_code=404, detail={"code": "NOT_FOUND", "message": "Conversation not found"})
+    return conv
 
 router = APIRouter()
 
@@ -16,6 +37,7 @@ router = APIRouter()
 def chat_global(
     request: ChatRequest,
     db: Session = Depends(get_db),
+    client_id: Optional[str] = Depends(get_client_id),
 ) -> ChatResponse:
     if not request.repository_id:
         raise HTTPException(status_code=422, detail={"code": "missing_repo", "message": "repository_id is required"})
@@ -24,6 +46,7 @@ def chat_global(
         repository_id=request.repository_id,
         conversation_id=request.conversation_id,
         message=request.message,
+        client_id=client_id,
     )
 
 
@@ -32,12 +55,14 @@ def chat_with_repository(
     repository_id: str,
     request: ChatRequest,
     db: Session = Depends(get_db),
+    client_id: Optional[str] = Depends(get_client_id),
 ) -> ChatResponse:
     return chat_service.handle_chat(
         db=db,
         repository_id=repository_id,
         conversation_id=request.conversation_id,
         message=request.message,
+        client_id=client_id,
     )
 
 
@@ -45,10 +70,11 @@ def chat_with_repository(
 def list_repository_conversations(
     repository_id: str,
     db: Session = Depends(get_db),
+    client_id: Optional[str] = Depends(get_client_id),
 ):
     convs = (
         db.query(Conversation)
-        .filter(Conversation.repository_id == repository_id)
+        .filter(Conversation.repository_id == repository_id, Conversation.client_id == client_id)
         .order_by(Conversation.created_at.desc())
         .all()
     )
@@ -81,13 +107,12 @@ def rename_conversation(
     conversation_id: str,
     request: RenameConversationRequest,
     db: Session = Depends(get_db),
+    client_id: Optional[str] = Depends(get_client_id),
 ):
-    conv = db.query(Conversation).filter(Conversation.id == conversation_id).first()
-    if not conv:
-        raise HTTPException(status_code=404, detail="Conversation not found")
+    conv = _owned_conversation(db, conversation_id, client_id)
     new_title = request.title.strip()
     if not new_title:
-        raise HTTPException(status_code=400, detail="Title cannot be empty")
+        raise HTTPException(status_code=422, detail={"code": "VALIDATION_ERROR", "message": "Title cannot be empty"})
     conv.title = new_title
     db.commit()
     db.refresh(conv)
@@ -98,10 +123,9 @@ def rename_conversation(
 def delete_conversation(
     conversation_id: str,
     db: Session = Depends(get_db),
+    client_id: Optional[str] = Depends(get_client_id),
 ):
-    conv = db.query(Conversation).filter(Conversation.id == conversation_id).first()
-    if not conv:
-        raise HTTPException(status_code=404, detail="Conversation not found")
+    conv = _owned_conversation(db, conversation_id, client_id)
     db.query(Message).filter(Message.conversation_id == conversation_id).delete()
     db.delete(conv)
     db.commit()
@@ -112,10 +136,9 @@ def delete_conversation(
 def get_conversation_detail(
     conversation_id: str,
     db: Session = Depends(get_db),
+    client_id: Optional[str] = Depends(get_client_id),
 ):
-    conv = db.query(Conversation).filter(Conversation.id == conversation_id).first()
-    if not conv:
-        raise HTTPException(status_code=404, detail={"code": "NOT_FOUND", "message": "Conversation not found"})
+    conv = _owned_conversation(db, conversation_id, client_id)
     msgs = (
         db.query(Message)
         .filter(Message.conversation_id == conversation_id)
@@ -144,7 +167,9 @@ def get_conversation_detail(
 def get_conversation_messages(
     conversation_id: str,
     db: Session = Depends(get_db),
+    client_id: Optional[str] = Depends(get_client_id),
 ):
+    _owned_conversation(db, conversation_id, client_id)
     msgs = (
         db.query(Message)
         .filter(Message.conversation_id == conversation_id)
@@ -156,6 +181,7 @@ def get_conversation_messages(
             "id": m.id,
             "role": m.role,
             "content": m.content,
+            "citations": m.citations or [],
             "created_at": m.created_at.isoformat() if m.created_at else None,
         }
         for m in msgs

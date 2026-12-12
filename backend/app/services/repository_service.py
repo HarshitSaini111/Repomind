@@ -46,6 +46,7 @@ def _repo_to_status(repo: Repository) -> StatusResponse:
         total_files=repo.total_files or 0,
         indexed_files=repo.indexed_files or 0,
         total_chunks=repo.total_chunks or 0,
+        embedded_chunks=getattr(repo, "embedded_chunks", 0) or 0,
         error_message=repo.error_message,
         created_at=created,
         updated_at=updated,
@@ -67,6 +68,7 @@ def _repo_to_detail(repo: Repository) -> RepositoryDetailResponse:
         total_files=repo.total_files or 0,
         indexed_files=repo.indexed_files or 0,
         total_chunks=repo.total_chunks or 0,
+        embedded_chunks=getattr(repo, "embedded_chunks", 0) or 0,
         error_message=repo.error_message,
         created_at=created,
         updated_at=updated,
@@ -125,6 +127,7 @@ def analyze(db: Session, github_url: str) -> AnalyzeResponse:
             existing.total_files = 0
             existing.indexed_files = 0
             existing.total_chunks = 0
+            existing.embedded_chunks = 0
             existing.commit_sha = commit_sha
             existing.description = description
             db.commit()

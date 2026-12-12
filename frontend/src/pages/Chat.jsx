@@ -26,6 +26,7 @@ import {
   Package,
   BookOpen,
   Lock,
+  Asterisk,
 } from 'lucide-react'
 import CosmicBackground from '../components/landing/CosmicBackground.jsx'
 import FileTree from '../components/chat/FileTree.jsx'
@@ -512,9 +513,13 @@ export default function Chat({ defaultModule = 'chat' }) {
           >
             <ChevronLeft size={15} />
           </button>
-          <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-rose-500/30 to-rose-950/50 border border-rose-500/40 flex items-center justify-center text-rose-300 shrink-0">
-            <Sparkles size={12} />
-          </div>
+          <button
+            onClick={() => navigate('/')}
+            className="w-6 h-6 rounded-lg bg-gradient-to-br from-rose-500 to-rose-700 flex items-center justify-center text-white shrink-0 shadow-[0_2px_8px_rgba(244,63,94,0.4)] cursor-pointer"
+            title="RepoMind home"
+          >
+            <Asterisk size={14} strokeWidth={2.6} />
+          </button>
           <div className="hidden sm:flex items-center gap-1.5 text-xs font-jetbrains-mono truncate">
             <span className="text-white/45">{owner}</span>
             <span className="text-white/30">/</span>
@@ -628,7 +633,7 @@ export default function Chat({ defaultModule = 'chat' }) {
                   <span className="text-white ml-0.5">{name}</span>
                 </div>
                 <div className="flex items-center gap-1.5 text-[10px] text-emerald-400 font-jetbrains-mono mt-0.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
                   <span>Indexed</span>
                 </div>
               </div>
@@ -648,7 +653,7 @@ export default function Chat({ defaultModule = 'chat' }) {
               onClick={handleNewChat}
               className="w-full py-2 px-3 rounded-xl bg-white/[0.04] hover:bg-rose-500/10 border border-white/10 hover:border-rose-500/30 text-xs font-medium text-white/90 hover:text-white flex items-center justify-center gap-2 transition-all duration-200 cursor-pointer shadow-sm group"
             >
-              <Plus size={13} className="text-rose-400 group-hover:rotate-90 transition-transform duration-200" />
+              <Plus size={13} className="text-rose-400" />
               <span>New Conversation</span>
             </button>
           </div>
@@ -818,7 +823,7 @@ export default function Chat({ defaultModule = 'chat' }) {
               className="w-full flex items-center gap-2 px-3 py-2 text-xs text-white/55 hover:text-white transition-colors rounded-xl hover:bg-white/[0.04] cursor-pointer"
             >
               <ChevronLeft size={14} className="text-white/40" />
-              <span>Back to Landing</span>
+              <span>Back to home</span>
             </button>
           </div>
         </aside>
@@ -858,13 +863,11 @@ export default function Chat({ defaultModule = 'chat' }) {
 
               {/* Repo info breadcrumb */}
               <div className="flex items-center gap-2.5">
-                <div className="flex items-center gap-1.5 text-xs sm:text-sm font-jetbrains-mono">
-                  <span className="text-white/45">{owner}</span>
-                  <span className="text-white/30">/</span>
-                  <span className="font-semibold text-white">{name}</span>
+                <div className="text-sm font-medium text-white/90 truncate max-w-[200px] sm:max-w-[360px]">
+                  {conversations.find((c) => c.id === activeConvId)?.title || 'New conversation'}
                 </div>
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 font-jetbrains-mono shadow-xs">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
                   Ready
                 </span>
               </div>
@@ -979,7 +982,7 @@ export default function Chat({ defaultModule = 'chat' }) {
                         {!isUser && msg.citations && msg.citations.length > 0 && (
                           <div className="mt-3 flex flex-wrap gap-1.5 items-center pl-1">
                             <span className="text-[10px] uppercase tracking-wider text-white/40 font-jetbrains-mono mr-1">
-                              Sources:
+                              Sources
                             </span>
                             {msg.citations.map((cite, cIdx) => (
                               <button
@@ -987,7 +990,7 @@ export default function Chat({ defaultModule = 'chat' }) {
                                 onClick={() => handleCitationClick(cite)}
                                 className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/[0.03] hover:bg-rose-500/10 border border-white/10 hover:border-rose-500/30 text-[11px] font-jetbrains-mono text-white/75 hover:text-white transition-all cursor-pointer shadow-xs group"
                               >
-                                <FileCode size={11} className="text-rose-400 group-hover:scale-110 transition-transform" />
+                                <FileCode size={11} className="text-rose-400" />
                                 <span className="truncate max-w-[150px] sm:max-w-[220px]">
                                   {cite.file_path || cite.path}
                                 </span>
@@ -1020,8 +1023,8 @@ export default function Chat({ defaultModule = 'chat' }) {
                     </div>
                     <div className="bg-[#0e040c]/80 border border-white/[0.09] px-4 py-3 rounded-2xl rounded-tl-sm flex items-center gap-1.5 shadow-sm">
                       <div className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
-                      <div className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse delay-150" />
-                      <div className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse delay-300" />
+                      <div className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" style={{ animationDelay: '150ms' }} />
+                      <div className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" style={{ animationDelay: '300ms' }} />
                     </div>
                   </div>
                 )}

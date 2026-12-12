@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from enum import Enum
 from typing import Optional, List
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class ErrorCode(str, Enum):
@@ -18,7 +18,7 @@ class ErrorCode(str, Enum):
 
 
 class AnalyzeRequest(BaseModel):
-    github_url: str
+    github_url: str = Field(..., max_length=200)
 
 
 class AnalyzeResponse(BaseModel):
@@ -35,10 +35,11 @@ class StatusResponse(BaseModel):
     stage: Optional[str] = None
     owner: str
     name: str
-    github_url: str
+    github_url: str = Field(..., max_length=200)
     total_files: int
     indexed_files: int
     total_chunks: int
+    embedded_chunks: int = 0
     error_message: Optional[str] = None
     created_at: str
     updated_at: str
@@ -46,7 +47,7 @@ class StatusResponse(BaseModel):
 
 class RepositoryDetailResponse(BaseModel):
     id: str
-    github_url: str
+    github_url: str = Field(..., max_length=200)
     owner: str
     name: str
     description: Optional[str] = None
@@ -56,6 +57,7 @@ class RepositoryDetailResponse(BaseModel):
     total_files: int
     indexed_files: int
     total_chunks: int
+    embedded_chunks: int = 0
     error_message: Optional[str] = None
     created_at: str
     updated_at: str

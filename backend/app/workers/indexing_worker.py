@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 import os
 import shutil
+import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -12,11 +13,18 @@ from app.core.config import settings
 from app.core.database import SessionLocal
 from app.models.code_chunk import CodeChunk
 from app.models.repository import Repository
+from app.models.repository_cache import RepositoryCache
 from app.models.repository_file import RepositoryFile
 from app.services import embedding_service, vector_service
 from app.services.chunking_service import chunk_file
 from app.services.file_filter_service import filter_files, redact_secrets
-from app.services.github_service import download_archive, extract_archive
+from app.services.github_service import (
+    GitHubRateLimited,
+    RepositoryNotFound,
+    RepositoryTooLarge,
+    download_archive,
+    extract_archive,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -36,6 +44,22 @@ def _update_status(db, repo: Repository, status: str, **kwargs) -> None:
     db.refresh(repo)
 
 
+class IndexingTimeout(Exception):
+    pass
+
+
+def _check_deadline(deadline: float) -> None:
+    if time.monotonic() > deadline:
+        raise IndexingTimeout(f"Indexing exceeded the {settings.INDEX_TIMEOUT_SECONDS}s time limit")
+
+
+def _public_error(e: Exception) -> str:
+    """Message safe to show users: our own limit/validation errors verbatim, nothing internal."""
+    if isinstance(e, (RepositoryNotFound, RepositoryTooLarge, GitHubRateLimited, IndexingTimeout)):
+        return str(e)[:300]
+    return "Indexing failed due to an internal error. Please try again later."
+
+
 def run_pipeline(repository_id: str) -> None:
     """
     Full indexing pipeline for a repository.
@@ -52,11 +76,13 @@ def run_pipeline(repository_id: str) -> None:
             return
 
         temp_dir = str(settings.get_temp_path())
+        deadline = time.monotonic() + settings.INDEX_TIMEOUT_SECONDS
 
         # Clean up any existing or partial records for idempotency
         from sqlalchemy import text
         db.query(CodeChunk).filter(CodeChunk.repository_id == repository_id).delete()
         db.query(RepositoryFile).filter(RepositoryFile.repository_id == repository_id).delete()
+        db.query(RepositoryCache).filter(RepositoryCache.repository_id == repository_id).delete()  # stale analyses
         try:
             db.execute(text("DELETE FROM code_chunks_fts WHERE repository_id = :repo_id"), {"repo_id": repository_id})
         except Exception:
@@ -103,6 +129,7 @@ def run_pipeline(repository_id: str) -> None:
         indexed_files = 0
 
         for i, candidate in enumerate(candidates):
+            _check_deadline(deadline)
             try:
                 with open(candidate.absolute_path, "r", encoding="utf-8", errors="replace") as f:
                     content = redact_secrets(f.read())
@@ -183,12 +210,22 @@ def run_pipeline(repository_id: str) -> None:
         logger.info(f"[{repository_id}] Embedding {len(all_chunks)} chunks")
 
         batch_size = 100
+        embedded = 0
         for batch_start in range(0, len(all_chunks), batch_size):
+            _check_deadline(deadline)
             batch = all_chunks[batch_start:batch_start + batch_size]
-            texts = [c.content for c in batch]
-            embeddings = embedding_service.embed_batch(texts, task_type="RETRIEVAL_DOCUMENT")
-            vector_service.add(repository_id, batch, embeddings)
-            logger.info(f"[{repository_id}] Embedded {min(batch_start + batch_size, len(all_chunks))}/{len(all_chunks)}")
+            embeddings = embedding_service.embed_batch([c.content for c in batch], task_type="RETRIEVAL_DOCUMENT")
+            # Only real vectors go into Chroma; failed chunks stay keyword-searchable.
+            pairs = [(c, e) for c, e in zip(batch, embeddings) if e]
+            if pairs:
+                vector_service.add(repository_id, [c for c, _ in pairs], [e for _, e in pairs])
+            embedded += len(pairs)
+            logger.info(f"[{repository_id}] Embedded {embedded}/{len(all_chunks)}")
+        if embedded < len(all_chunks):
+            logger.warning(
+                f"[{repository_id}] {len(all_chunks) - embedded} chunks have no embedding "
+                "(no GEMINI_API_KEY or quota); they are searchable by keyword only"
+            )
 
         # --- Stage 6: Building Index ---
         _update_status(db, repo, "building_index")
@@ -199,6 +236,7 @@ def run_pipeline(repository_id: str) -> None:
             db, repo, "completed",
             commit_sha=repo.commit_sha,
             total_chunks=len(all_chunks),
+            embedded_chunks=embedded,
         )
         logger.info(f"[{repository_id}] Indexing complete!")
 
@@ -208,7 +246,7 @@ def run_pipeline(repository_id: str) -> None:
             repo = db.get(Repository, repository_id)
             if repo:
                 repo.status = "failed"
-                repo.error_message = str(e)
+                repo.error_message = _public_error(e)
                 db.commit()
         except Exception as db_err:
             logger.error(f"[{repository_id}] Failed to update error status: {db_err}")
@@ -219,16 +257,8 @@ def run_pipeline(repository_id: str) -> None:
                 os.remove(archive_path)
         except Exception:
             pass
-        try:
-            if extracted_path:
-                # Remove the entire extraction dir (parent of extracted_path)
-                parent_dir = os.path.dirname(extracted_path)
-                if "extract_" in parent_dir and os.path.exists(parent_dir):
-                    shutil.rmtree(parent_dir, ignore_errors=True)
-                elif os.path.exists(extracted_path):
-                    shutil.rmtree(extracted_path, ignore_errors=True)
-        except Exception:
-            pass
+        # Always remove this run's extraction dir, even if extraction failed half-way.
+        shutil.rmtree(os.path.join(str(settings.get_temp_path()), f"extract_{repository_id}"), ignore_errors=True)
         try:
             db.close()
         except Exception:

@@ -6,9 +6,7 @@ import Home from './pages/Home.jsx'
 import Indexing from './pages/Indexing.jsx'
 import Chat from './pages/Chat.jsx'
 import ConnectRepoModal from './components/landing/ConnectRepoModal.jsx'
-import AuthModal from './components/auth/AuthModal.jsx'
 import { RepoProvider } from './context/RepoContext.jsx'
-import { AuthProvider } from './context/AuthContext.jsx'
 
 export default function App() {
   const [showModal, setShowModal] = useState(false)
@@ -49,24 +47,21 @@ export default function App() {
   }, [location.pathname])
 
   return (
-    <AuthProvider>
-      <RepoProvider>
-        <Routes>
-          <Route path="/" element={<Home showModal={showModal} setShowModal={setShowModal} />} />
-          <Route path="/indexing/:repoId" element={<Indexing />} />
-          <Route path="/workspace/:repoId" element={<Chat defaultModule="overview" />} />
-          <Route path="/workspace/:repoId/:module" element={<Chat defaultModule="overview" />} />
-          <Route path="/chat/:repoId" element={<Chat defaultModule="chat" />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+    <RepoProvider>
+      <Routes>
+        <Route path="/" element={<Home showModal={showModal} setShowModal={setShowModal} />} />
+        <Route path="/indexing/:repoId" element={<Indexing />} />
+        <Route path="/workspace/:repoId" element={<Chat defaultModule="overview" />} />
+        <Route path="/workspace/:repoId/:module" element={<Chat defaultModule="overview" />} />
+        <Route path="/chat/:repoId" element={<Chat defaultModule="chat" />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
 
-        {/* Global Modals */}
-        <ConnectRepoModal
-          isOpen={showModal}
-          onClose={() => setShowModal(false)}
-        />
-        <AuthModal />
-      </RepoProvider>
-    </AuthProvider>
+      {/* Global Modals */}
+      <ConnectRepoModal
+        isOpen={showModal}
+        onClose={() => setShowModal(false)}
+      />
+    </RepoProvider>
   )
 }

@@ -84,7 +84,7 @@ class TestChunkingLineNumbers:
         for chunk in chunks:
             # Lines in chunk content should match position in file
             expected_lines = lines[chunk.start_line - 1:chunk.end_line]
-            expected_content = "".join(expected_lines).strip()
+            expected_content = "".join(expected_lines).rstrip()
             assert chunk.content == expected_content
 
     def test_overlap_exists(self):

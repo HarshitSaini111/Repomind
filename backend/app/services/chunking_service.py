@@ -44,8 +44,8 @@ def chunk_file(
 
     if total < 140:
         # Single chunk for small files
-        content = "".join(lines).strip()
-        if not content:
+        content = "".join(lines).rstrip()  # rstrip only: leading lines keep their numbers
+        if not content.strip():
             return []
         chunk = Chunk(
             id=_make_chunk_id(repo_id, file_path, 1),
@@ -67,9 +67,9 @@ def chunk_file(
         end_line = end
 
         window_lines = lines[start:end]
-        content = "".join(window_lines).strip()
+        content = "".join(window_lines).rstrip()
 
-        if content:  # skip whitespace-only chunks
+        if content.strip():  # skip whitespace-only chunks
             chunk = Chunk(
                 id=_make_chunk_id(repo_id, file_path, start_line),
                 file_path=file_path,

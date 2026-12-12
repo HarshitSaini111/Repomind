@@ -11,10 +11,10 @@ class Base(DeclarativeBase):
 
 
 connect_args = {}
-if settings.DATABASE_URL.startswith("sqlite"):
+if settings.get_database_url().startswith("sqlite"):
     connect_args = {"check_same_thread": False}
 
-engine = create_engine(settings.DATABASE_URL, connect_args=connect_args)
+engine = create_engine(settings.get_database_url(), connect_args=connect_args)
 
 
 @event.listens_for(engine, "connect")
@@ -52,4 +52,11 @@ def create_tables():
     """
     with engine.connect() as conn:
         conn.execute(text(fts_sql))
+        # create_all() never alters existing tables: add columns introduced after v0.1.
+        added_columns = {"conversations": {"client_id": "VARCHAR"}, "messages": {"citations": "JSON"}, "repositories": {"embedded_chunks": "INTEGER NOT NULL DEFAULT 0"}}
+        for table, columns in added_columns.items():
+            existing = {row[1] for row in conn.execute(text(f"PRAGMA table_info({table})"))}
+            for column, ddl in columns.items():
+                if column not in existing:
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}"))
         conn.commit()

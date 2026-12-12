@@ -65,7 +65,7 @@ def retrieve(
     db: Session,
     repository_id: str,
     query: str,
-    query_embedding: List[float],
+    query_embedding: Optional[List[float]],
     semantic_k: Optional[int] = None,
     keyword_k: Optional[int] = None,
 ) -> List[RankedChunk]:
@@ -78,12 +78,12 @@ def retrieve(
     if keyword_k is None:
         keyword_k = settings.KEYWORD_K
 
-    # 1. Semantic search
+    # 1. Semantic search (skipped when the query could not be embedded)
     semantic_hits = vector_service.query(
         repository_id=repository_id,
         query_embedding=query_embedding,
         k=semantic_k,
-    )
+    ) if query_embedding else []
     semantic_ids = [h["chunk_id"] for h in semantic_hits]
 
     # 2. Keyword search

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import posixpath
 import re
-from typing import Dict, List, Optional, Set
+from typing import Tuple, Dict, List, Optional, Set
 
 from sqlalchemy.orm import Session
 
@@ -28,6 +28,7 @@ def _extract_python_routes(
     content: str,
     all_paths: Set[str],
     router_prefixes: Dict[str, str],
+    blueprint_prefix: str = "",
 ) -> tuple[List[ApiRouteItem], Set[str]]:
     routes: List[ApiRouteItem] = []
     frameworks: Set[str] = set()
@@ -42,7 +43,7 @@ def _extract_python_routes(
 
     # Combine mounted prefix from include_router if available
     stem = posixpath.splitext(posixpath.basename(file_path))[0]
-    mounted_prefix = router_prefixes.get(stem, "")
+    mounted_prefix = blueprint_prefix or router_prefixes.get(stem, "")
     effective_prefix = _join_paths(mounted_prefix, local_prefix) if (mounted_prefix or local_prefix) else ""
 
     fastapi_dec = re.compile(
@@ -321,6 +322,25 @@ def discover_api_routes(
             for m in include_re.finditer(f.content):
                 router_prefixes[m.group(1)] = m.group(2)
 
+    # Flask: app.register_blueprint(api_bp, url_prefix="/api") where api_bp came from
+    # `from app.api import bp as api_bp` -> every route file under app/api/ gets "/api".
+    blueprint_dirs: List[Tuple[str, str]] = []
+    register_re = re.compile(r"""register_blueprint\(\s*([A-Za-z_]\w*)\s*,[^)]*url_prefix\s*=\s*['"]([^'"]+)['"]""")
+    for f in files:
+        if f.language != "python" or "register_blueprint" not in (f.content or ""):
+            continue
+        for m in register_re.finditer(f.content):
+            imp = re.search(rf"from\s+([\w.]+)\s+import\s+\w+\s+as\s+{m.group(1)}\b", f.content) or \
+                re.search(rf"from\s+([\w.]+)\s+import\s+{m.group(1)}\b", f.content)
+            if imp:
+                blueprint_dirs.append((imp.group(1).replace(".", "/"), m.group(2)))
+
+    def _blueprint_prefix(path: str) -> str:
+        for module_dir, prefix in blueprint_dirs:
+            if f"/{path}".find(f"/{module_dir}/") != -1 or path.endswith(f"{module_dir}.py"):
+                return prefix
+        return ""
+
     all_routes: List[ApiRouteItem] = []
     frameworks: Set[str] = set()
     unsupported_langs: Set[str] = set()
@@ -328,7 +348,8 @@ def discover_api_routes(
     for f in files:
         content = f.content or ""
         if f.language == "python" or f.file_path.endswith(".py"):
-            r, fw = _extract_python_routes(f.file_path, content, all_paths, router_prefixes)
+            r, fw = _extract_python_routes(f.file_path, content, all_paths, router_prefixes,
+                                           _blueprint_prefix(f.file_path))
             all_routes.extend(r)
             frameworks.update(fw)
         elif f.language in ("javascript", "typescript"):

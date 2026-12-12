@@ -9,6 +9,12 @@ echo "=========================================="
 echo "         Starting RepoMind                "
 echo "=========================================="
 
+# Python 3.11+ is required (tomllib, modern chromadb)
+if ! python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))'; then
+    echo "Python 3.11+ is required (found $(python3 --version 2>&1))." >&2
+    exit 1
+fi
+
 # Check Python environment
 if [ ! -d "$BACKEND_DIR/.venv" ]; then
     echo "Creating Python virtual environment..."
@@ -33,7 +39,7 @@ fi
 echo ""
 echo "Starting Backend API on http://localhost:8000..."
 cd "$BACKEND_DIR"
-uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload &
+uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload &
 BACKEND_PID=$!
 
 echo "Starting Frontend UI on http://localhost:5173..."

@@ -22,7 +22,7 @@ const PREVIEW_SNIPPETS = {
       { num: 2, text: 'Production FastAPI + React Analytics Engine' },
       { num: 3, text: 'Hybrid semantic + keyword retrieval core' },
       { num: 4, text: 'Strict JWT & role-based access middleware' },
-      { num: 5, text: 'Automated AST chunking with line tracking' },
+      { num: 5, text: 'Overlapping line-window chunks with exact line numbers' },
     ],
   },
   service: {
@@ -255,7 +255,7 @@ export default function RepoMindHero({ onOpenModal }) {
               title="Click to Connect a Repository"
             >
               <Cpu size={30} />
-              <span className="node-tooltip">RepoMind Neural Core</span>
+              <span className="node-tooltip">RepoMind Index</span>
             </div>
           </div>
 
@@ -279,7 +279,7 @@ export default function RepoMindHero({ onOpenModal }) {
         <div className="hero-content">
           <div className="hero-tag">
             <Sparkles size={12} />
-            <span>Next-Gen Codebase Intelligence</span>
+            <span>Codebase Intelligence</span>
           </div>
 
           <h1 className="hero-heading">

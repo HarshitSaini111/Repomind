@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from typing import Optional, List
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class Citation(BaseModel):
@@ -14,9 +14,9 @@ class Citation(BaseModel):
 
 
 class ChatRequest(BaseModel):
-    repository_id: Optional[str] = None
-    message: str
-    conversation_id: Optional[str] = None
+    repository_id: Optional[str] = Field(None, max_length=64)
+    message: str = Field(..., max_length=4000)
+    conversation_id: Optional[str] = Field(None, max_length=64)
 
 
 class ChatResponse(BaseModel):
@@ -27,4 +27,4 @@ class ChatResponse(BaseModel):
 
 
 class RenameConversationRequest(BaseModel):
-    title: str
+    title: str = Field(..., max_length=120)

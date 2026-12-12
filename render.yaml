@@ -1,0 +1,21 @@
+# Render Blueprint: one Docker web service (API + built SPA) with a persistent disk
+# for SQLite and ChromaDB. Secrets are entered in the Render dashboard, never here.
+services:
+  - type: web
+    name: repomind
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/health
+    autoDeploy: true
+    disk:
+      name: repomind-data
+      mountPath: /app/data
+      sizeGB: 1
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GITHUB_TOKEN
+        sync: false
+      # Render's proxy sets X-Forwarded-For; without this every visitor shares one rate limit.
+      - key: TRUST_PROXY_HEADERS
+        value: "true"

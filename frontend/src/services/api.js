@@ -1,6 +1,7 @@
 import axios from 'axios'
 
-const BASE_URL = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:8000' : '')
+// Empty base = same origin: Vite proxies /api in dev, FastAPI serves the SPA in prod.
+const BASE_URL = import.meta.env.VITE_API_URL || ''
 
 const api = axios.create({
   baseURL: BASE_URL,
@@ -19,21 +20,30 @@ const chatApi = axios.create({
   },
 })
 
-// Attach Bearer token to all outgoing requests if present
-function attachAuthHeader(config) {
-  const token = localStorage.getItem('repomind_token')
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`
+// No sign-in: each browser gets a random id so its chat history stays its own.
+function clientId() {
+  let id = localStorage.getItem('repomind_client_id')
+  if (!id) {
+    id = crypto.randomUUID()
+    localStorage.setItem('repomind_client_id', id)
   }
+  return id
+}
+
+function attachClientId(config) {
+  config.headers['X-Client-Id'] = clientId()
   return config
 }
 
-api.interceptors.request.use(attachAuthHeader, (error) => Promise.reject(error))
-chatApi.interceptors.request.use(attachAuthHeader, (error) => Promise.reject(error))
+api.interceptors.request.use(attachClientId, (error) => Promise.reject(error))
+chatApi.interceptors.request.use(attachClientId, (error) => Promise.reject(error))
 
 function normalizeError(error) {
   if (error.response) {
     const { status, data } = error.response
+    if (status >= 502 && status <= 504) {
+      return { status, message: 'The RepoMind server is not reachable right now. Please try again in a moment.' }
+    }
     const message = data?.detail?.message || data?.detail || data?.message || `Request failed with status ${status}`
     return { status, message }
   } else if (error.request) {
@@ -51,22 +61,6 @@ chatApi.interceptors.response.use(
   (response) => response,
   (error) => Promise.reject(normalizeError(error))
 )
-
-// =========================================================================
-// AUTHENTICATION APIS
-// =========================================================================
-
-export function authSignup(email, password, name) {
-  return api.post('/api/auth/signup', { email, password, name: name || undefined })
-}
-
-export function authLogin(email, password) {
-  return api.post('/api/auth/login', { email, password })
-}
-
-export function authGetMe() {
-  return api.get('/api/auth/me')
-}
 
 // =========================================================================
 // REPOSITORY APIS

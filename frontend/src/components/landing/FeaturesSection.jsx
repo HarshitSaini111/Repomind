@@ -31,8 +31,8 @@ const features = [
   },
   {
     icon: ShieldCheck,
-    title: 'Zero-Trace Security',
-    description: 'Clean, sandboxed analysis with ephemeral processing and strict privacy boundaries. Your repository data remains secure and isolated.',
+    title: 'Read-Only by Design',
+    description: 'Repositories are downloaded as archives, read and parsed — never built, installed or run. The archive is deleted as soon as indexing finishes.',
   },
 ]
 

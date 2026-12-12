@@ -3,8 +3,9 @@ from __future__ import annotations
 import json
 import posixpath
 import re
+import tomllib
 import xml.etree.ElementTree as ET
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 from sqlalchemy.orm import Session
 
@@ -108,59 +109,41 @@ def _parse_requirements_txt(file_path: str, content: str) -> List[DependencyItem
     return items
 
 
-def _parse_pyproject_toml(file_path: str, content: str) -> List[DependencyItem]:
+_PEP508_RE = re.compile(r"^\s*([A-Za-z0-9][A-Za-z0-9_.\-]*)\s*(?:\[[^\]]*\])?\s*([^;]*)")
+
+
+def _pep508_items(reqs: Any, dep_type: str, file_path: str) -> List[DependencyItem]:
     items: List[DependencyItem] = []
-    # Lightweight TOML dependency extractor compatible with Python 3.9+
-    in_project_deps = False
-    in_poetry_deps = False
-    in_poetry_dev = False
+    for req in reqs if isinstance(reqs, list) else []:
+        m = _PEP508_RE.match(req) if isinstance(req, str) else None
+        if m:
+            items.append(DependencyItem(name=m.group(1), version=m.group(2).strip() or None,
+                                        dependency_type=dep_type, manifest_file=file_path, ecosystem="pypi"))
+    return items
 
-    req_re = re.compile(r"""['"]([A-Za-z0-9_.\-\[\]]+)([^'"]*)['"]""")
-    kv_re = re.compile(r"""^([A-Za-z0-9_.\-]+)\s*=\s*(.+)$""")
 
-    for raw in content.splitlines():
-        stripped = raw.split("#", 1)[0].strip()
-        if not stripped:
-            continue
-        if stripped.startswith("["):
-            lower = stripped.lower()
-            in_project_deps = False
-            in_poetry_deps = lower == "[tool.poetry.dependencies]"
-            in_poetry_dev = "poetry" in lower and "dev" in lower and "dependencies" in lower
-            continue
-
-        if stripped.startswith("dependencies") and "[" in stripped:
-            in_project_deps = True
-            for m in req_re.finditer(stripped):
-                name = m.group(1).split("[", 1)[0]
-                ver = m.group(2).strip() or None
-                items.append(DependencyItem(name=name, version=ver, dependency_type="runtime", manifest_file=file_path, ecosystem="pypi"))
-            if "]" in stripped and stripped.index("]") > stripped.index("["):
-                in_project_deps = False
-            continue
-
-        if in_project_deps:
-            for m in req_re.finditer(stripped):
-                name = m.group(1).split("[", 1)[0]
-                ver = m.group(2).strip() or None
-                items.append(DependencyItem(name=name, version=ver, dependency_type="runtime", manifest_file=file_path, ecosystem="pypi"))
-            if "]" in stripped:
-                in_project_deps = False
-            continue
-
-        if in_poetry_deps or in_poetry_dev:
-            m = kv_re.match(stripped)
-            if m and m.group(1).lower() != "python":
-                ver_raw = m.group(2).strip().strip('"').strip("'")
-                items.append(
-                    DependencyItem(
-                        name=m.group(1),
-                        version=ver_raw if ver_raw else None,
-                        dependency_type="dev" if in_poetry_dev else "runtime",
-                        manifest_file=file_path,
-                        ecosystem="pypi",
-                    )
-                )
+def _parse_pyproject_toml(file_path: str, content: str) -> List[DependencyItem]:
+    """PEP 621 [project] deps, optional-dependencies, PEP 735 [dependency-groups], Poetry."""
+    try:
+        data = tomllib.loads(content)
+    except tomllib.TOMLDecodeError:
+        return []
+    project = data.get("project") or {}
+    items = _pep508_items(project.get("dependencies"), "runtime", file_path)
+    for reqs in (project.get("optional-dependencies") or {}).values():
+        items += _pep508_items(reqs, "optional", file_path)
+    for reqs in (data.get("dependency-groups") or {}).values():
+        items += _pep508_items(reqs, "dev", file_path)  # include-group tables are skipped
+    poetry = (data.get("tool") or {}).get("poetry") or {}
+    groups = [("runtime", poetry.get("dependencies")), ("dev", poetry.get("dev-dependencies"))]
+    groups += [("dev", (g or {}).get("dependencies")) for g in (poetry.get("group") or {}).values()]
+    for dep_type, table in groups:
+        for name, spec in (table or {}).items():
+            if name.lower() == "python":
+                continue
+            version = spec if isinstance(spec, str) else (spec.get("version") if isinstance(spec, dict) else None)
+            items.append(DependencyItem(name=name, version=version or None, dependency_type=dep_type,
+                                        manifest_file=file_path, ecosystem="pypi"))
     return items
 
 

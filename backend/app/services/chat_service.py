@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 import re
 import uuid
-from typing import List, Optional
+from typing import Dict, List, Optional, Tuple
 
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
@@ -13,6 +13,7 @@ from app.models.conversation import Conversation, Message
 from app.models.repository import Repository
 from app.schemas.chat import ChatResponse, Citation
 from app.services import embedding_service, retrieval_service, gemini_service
+from app.services.retrieval_service import RankedChunk
 
 logger = logging.getLogger(__name__)
 
@@ -63,11 +64,53 @@ def _check_fastpath_guardrails(message: str) -> Optional[str]:
     return None
 
 
+def build_verified_citations(
+    chunks: List[RankedChunk],
+    cited_ids: List[str],
+    cited_lines: Optional[Dict[str, Tuple[int, int]]] = None,
+) -> List[Citation]:
+    """Turn model-proposed citations into verified ones.
+
+    - an id that was not in the retrieved set is dropped (hallucinated);
+    - a narrowed line range is kept only if it lies inside the chunk's real range,
+      otherwise the citation falls back to the whole chunk;
+    - the snippet is cut from the stored source for exactly those lines.
+    """
+    chunk_map = {c.chunk_id: c for c in chunks}
+    cited_lines = cited_lines or {}
+    citations: List[Citation] = []
+    seen = set()
+    for cid in cited_ids:
+        chunk = chunk_map.get(cid)
+        if chunk is None:
+            logger.warning("Dropping hallucinated citation: %s", cid)
+            continue
+        start, end = chunk.start_line, chunk.end_line
+        proposed = cited_lines.get(cid)
+        if proposed and chunk.start_line <= proposed[0] <= proposed[1] <= chunk.end_line:
+            start, end = proposed
+        if (cid, start, end) in seen:
+            continue
+        seen.add((cid, start, end))
+        lines = chunk.content.splitlines()
+        snippet = "\n".join(lines[start - chunk.start_line:end - chunk.start_line + 1]) or chunk.content
+        citations.append(Citation(
+            chunk_id=cid,
+            file_path=chunk.file_path,
+            start_line=start,
+            end_line=end,
+            language=chunk.language,
+            snippet=snippet[:400] + ("..." if len(snippet) > 400 else ""),
+        ))
+    return citations
+
+
 def handle_chat(
     db: Session,
     repository_id: str,
     conversation_id: Optional[str],
     message: str,
+    client_id: Optional[str] = None,
 ) -> ChatResponse:
     """
     Full chat pipeline:
@@ -107,7 +150,8 @@ def handle_chat(
     conv: Optional[Conversation] = None
     if conversation_id:
         conv = db.get(Conversation, conversation_id)
-        if conv is None or conv.repository_id != repository_id:
+        # Never append to another visitor's conversation.
+        if conv is None or conv.repository_id != repository_id or getattr(conv, "client_id", None) != client_id:
             conv = None
 
     if conv is None:
@@ -115,6 +159,7 @@ def handle_chat(
             id=str(uuid.uuid4()),
             repository_id=repository_id,
             title=(message[:32] + "...") if len(message) > 32 else message,
+            client_id=client_id,
         )
         db.add(conv)
         db.flush()
@@ -173,29 +218,8 @@ def handle_chat(
         chunks=chunks,
     )
 
-    # 8. Validate citation_source_ids against retrieved chunk IDs
-    valid_chunk_ids = {c.chunk_id for c in chunks}
-    verified_citations = []
-    for cid in output.citation_source_ids:
-        if cid in valid_chunk_ids:
-            verified_citations.append(cid)
-        else:
-            logger.warning(f"Dropping hallucinated citation: {cid}")
-
-    # Build Citation objects from verified chunk IDs
-    chunk_map = {c.chunk_id: c for c in chunks}
-    citations: List[Citation] = []
-    for cid in verified_citations:
-        chunk = chunk_map[cid]
-        snippet = chunk.content[:200] + "..." if len(chunk.content) > 200 else chunk.content
-        citations.append(Citation(
-            chunk_id=cid,
-            file_path=chunk.file_path,
-            start_line=chunk.start_line,
-            end_line=chunk.end_line,
-            language=chunk.language,
-            snippet=snippet,
-        ))
+    # 8. Keep only citations that point at retrieved chunks, with verified line ranges
+    citations = build_verified_citations(chunks, output.citation_source_ids, output.citation_lines)
 
     # 9. Persist user message then assistant message
     user_msg = Message(
@@ -211,6 +235,7 @@ def handle_chat(
         conversation_id=conv.id,
         role="assistant",
         content=output.answer,
+        citations=[c.model_dump() for c in citations],
     )
     db.add(assistant_msg)
     db.commit()

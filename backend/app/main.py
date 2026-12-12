@@ -12,11 +12,13 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.core.config import settings
+from app.core.rate_limit import client_ip, limiter
 from app.core.database import create_tables, SessionLocal
-from app.api.routes import health, repositories, chat, auth, intelligence
+from app.api.routes import health, repositories, chat, intelligence
 from app.services import vector_service
 from app.workers import indexing_worker
 
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 logger = logging.getLogger(__name__)
 
 
@@ -67,28 +69,58 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(RequestValidationError)
     async def validation_exception_handler(request: Request, exc: RequestValidationError):
+        # Field + reason only; never echo the submitted input back.
+        problems = [
+            f"{'.'.join(str(p) for p in err.get('loc', [])[1:]) or 'body'}: {err.get('msg', 'invalid')}"
+            for err in exc.errors()[:5]
+        ]
         return JSONResponse(
             status_code=422,
-            content={"detail": {"code": "VALIDATION_ERROR", "message": str(exc)}},
+            content={"detail": {"code": "VALIDATION_ERROR", "message": "; ".join(problems) or "Invalid request"}},
         )
 
-    # CORS (supports comma-separated origins)
+    @app.exception_handler(Exception)
+    async def unhandled_exception_handler(request: Request, exc: Exception):
+        # Full traceback goes to the server log only; the client gets a generic message.
+        logger.exception("Unhandled error on %s %s", request.method, request.url.path)
+        return JSONResponse(
+            status_code=500,
+            content={"detail": {"code": "INTERNAL_ERROR", "message": "Something went wrong. Please try again."}},
+        )
+
+    @app.middleware("http")
+    async def rate_limit_and_headers(request: Request, call_next):
+        retry_after = limiter.check(request)
+        if retry_after is not None:
+            logger.warning("Rate limit hit by %s on %s", client_ip(request), request.url.path)
+            return JSONResponse(
+                status_code=429,
+                content={"detail": {"code": "RATE_LIMITED", "message": "Too many requests. Please slow down."}},
+                headers={"Retry-After": str(retry_after)},
+            )
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "no-referrer")
+        return response
+
+    # CORS: only the configured frontend origin(s). No cookies are used, so credentials are
+    # not allowed, and only the methods/headers the SPA sends are listed.
     allowed_origins = [
         origin.strip().rstrip("/")
         for origin in settings.FRONTEND_ORIGIN.split(",")
-        if origin.strip()
+        if origin.strip() and origin.strip() != "*"
     ]
     app.add_middleware(
         CORSMiddleware,
         allow_origins=allowed_origins or ["http://localhost:5173"],
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "PATCH", "DELETE"],
+        allow_headers=["Content-Type", "X-Client-Id"],
     )
 
     # Routers
     app.include_router(health.router, prefix="/api")
-    app.include_router(auth.router, prefix="/api")
     app.include_router(repositories.router, prefix="/api")
     app.include_router(intelligence.router, prefix="/api")
     app.include_router(chat.router, prefix="/api")

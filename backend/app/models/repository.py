@@ -24,6 +24,8 @@ class Repository(Base):
     total_files: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     indexed_files: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     total_chunks: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # Chunks that got a real embedding; the rest are keyword (FTS5) searchable only.
+    embedded_chunks: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     error_message: Mapped[str] = mapped_column(String, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=func.now(), onupdate=func.now())
