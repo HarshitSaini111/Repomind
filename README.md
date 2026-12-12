@@ -18,8 +18,8 @@
 
 ### Paste a GitHub URL → ask anything → get answers with clickable `file:line` sources.
 
-RepoMind reads a public repository, indexes every file with its real line numbers, and answers questions with Gemini.<br/>
-Before you see an answer, the server checks that every citation points at code that really exists. **No sign-up.**
+RepoMind indexes a public repo with real line numbers and answers with Gemini.
+Every citation is checked against the code before you see it. **No sign-up.**
 
 [What it does](#what-it-does) · [How it works](#how-it-works) · [Architecture](#architecture) · [Screenshots](#screenshots) · [Quickstart](#quickstart) · [Security](#security) · [API](#api) · [Limits](#honest-limits)
 
